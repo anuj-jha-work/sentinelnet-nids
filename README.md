@@ -10,7 +10,13 @@ pinned: false
 
 # SentinelNet AI — Real-Time Network Intrusion Detection System (NIDS)
 
-Production-ready AI-powered Network Intrusion Detection System featuring an automated Scikit-Learn ML pipeline trained on real KDD Cup 99 HTTP intrusion telemetry, a high-performance FastAPI inference service, and a real-time Security Operations Center (SOC) dashboard.
+[![Live SOC Dashboard](https://img.shields.io/badge/Live%20Demo-SOC%20Dashboard-0ea5e9?style=for-the-badge&logo=render)](https://sentinelnet-nids-xqfr.onrender.com)
+[![Swagger API Docs](https://img.shields.io/badge/API%20Docs-Swagger%20UI-10b981?style=for-the-badge&logo=fastapi)](https://sentinelnet-nids-xqfr.onrender.com/docs)
+
+> **Live Deployment (Render):** **[https://sentinelnet-nids-xqfr.onrender.com](https://sentinelnet-nids-xqfr.onrender.com)**  
+> **Interactive Swagger API:** **[https://sentinelnet-nids-xqfr.onrender.com/docs](https://sentinelnet-nids-xqfr.onrender.com/docs)** • **Health & Telemetry:** **[https://sentinelnet-nids-xqfr.onrender.com/health](https://sentinelnet-nids-xqfr.onrender.com/health)**
+
+Production-ready AI-powered Network Intrusion Detection System featuring an automated Scikit-Learn ML pipeline trained on real KDD Cup 99 HTTP intrusion telemetry (`99.89% F1-Score`, `99.77% Recall`, `100% Precision`, `0.999999 ROC-AUC`), a high-performance FastAPI inference service, and a real-time Security Operations Center (SOC) dashboard.
 
 ## Architecture
 
