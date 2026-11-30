@@ -1,14 +1,8 @@
-"""
-Automated ML training pipeline for SentinelNet AI Network Intrusion Detection System.
-
-Fetches the KDD Cup 99 HTTP traffic dataset, performs an 80/20 stratified split
-before feature scaling to prevent data leakage, trains a StandardScaler +
-RandomForestClassifier pipeline, and exports the serialized model and evaluation
-metrics.
-"""
+"""Train the bundled forest and export row-split and grouped evaluations."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
@@ -18,6 +12,7 @@ from typing import Any
 
 import joblib
 import numpy as np
+import sklearn
 from sklearn.datasets import fetch_kddcup99
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
@@ -28,7 +23,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedGroupKFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -36,7 +31,7 @@ BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "nids_model.joblib"
 METRICS_PATH = BASE_DIR / "metrics.json"
 FEATURE_NAMES = ["duration", "src_bytes", "dst_bytes"]
-MODEL_VERSION = os.environ.get("MODEL_VERSION", "RF-v1.0")
+MODEL_VERSION = "RF-v1.0"
 
 
 def load_kdd_http_dataset(data_home: str | None = None) -> tuple[np.ndarray, np.ndarray]:
@@ -49,18 +44,8 @@ def load_kdd_http_dataset(data_home: str | None = None) -> tuple[np.ndarray, np.
         data_home=resolved_data_home,
     )
 
-    raw_features = dataset.data
-    if hasattr(dataset, "feature_names") and dataset.feature_names:
-        name_to_idx = {name: idx for idx, name in enumerate(dataset.feature_names)}
-        if all(name in name_to_idx for name in FEATURE_NAMES):
-            indices = [name_to_idx[name] for name in FEATURE_NAMES]
-            raw_features = raw_features[:, indices]
-        else:
-            raw_features = raw_features[:, :3]
-    else:
-        raw_features = raw_features[:, :3]
-
-    X = np.asarray(raw_features, dtype=float)
+    indices = [dataset.feature_names.index(feature) for feature in FEATURE_NAMES]
+    X = np.asarray(dataset.data[:, indices], dtype=float)
     y = np.asarray(
         [0 if label == b"normal." else 1 for label in dataset.target],
         dtype=int,
@@ -78,11 +63,40 @@ def build_pipeline() -> Pipeline:
                 RandomForestClassifier(
                     n_estimators=60,
                     random_state=42,
-                    n_jobs=-1,
+                    n_jobs=1,
                 ),
             ),
         ]
     )
+
+
+def evaluate_grouped(X: np.ndarray, y: np.ndarray) -> dict[str, Any]:
+    """Evaluate unseen feature tuples while retaining the original rows and labels."""
+    tuples, groups = np.unique(X, axis=0, return_inverse=True)
+    splitter = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+    predictions = np.empty_like(y)
+    folds = []
+    for train_rows, test_rows in splitter.split(X, y, groups):
+        model = build_pipeline().fit(X[train_rows], y[train_rows])
+        fold_predictions = model.predict(X[test_rows])
+        predictions[test_rows] = fold_predictions
+        folds.append({
+            "test_samples": int(len(test_rows)),
+            "positive_samples": int(y[test_rows].sum()),
+            "recall": round(float(recall_score(y[test_rows], fold_predictions, zero_division=0)), 6),
+        })
+    tn, fp, fn, tp = confusion_matrix(y, predictions, labels=[0, 1]).ravel()
+    return {
+        "feature_groups": len(tuples),
+        "folds": folds,
+        "precision": round(float(precision_score(y, predictions, zero_division=0)), 6),
+        "recall": round(float(recall_score(y, predictions, zero_division=0)), 6),
+        "f1_score": round(float(f1_score(y, predictions, zero_division=0)), 6),
+        "confusion_matrix": {
+            "true_negative": int(tn), "false_positive": int(fp),
+            "false_negative": int(fn), "true_positive": int(tp),
+        },
+    }
 
 
 def train_and_evaluate(
@@ -138,6 +152,7 @@ def train_and_evaluate(
 
     metrics: dict[str, Any] = {
         "model_version": MODEL_VERSION,
+        "scikit_learn_version": sklearn.__version__,
         "algorithm": "RandomForestClassifier (n_estimators=60) + StandardScaler",
         "dataset": "KDD Cup 99 (subset='http', percent10=True)",
         "trained_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -165,11 +180,13 @@ def train_and_evaluate(
             "true_positive": int(tp),
         },
         "benchmark_latency_ms": round(avg_single_latency_ms, 3),
+        "grouped_evaluation": evaluate_grouped(X, y),
         "feature_stats": feature_stats,
     }
 
     joblib.dump(pipeline, model_path, compress=3)
-    metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    metrics["model_sha256"] = hashlib.sha256(model_path.read_bytes()).hexdigest()
+    metrics_path.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
 
     return metrics
 

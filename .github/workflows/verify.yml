@@ -1,0 +1,32 @@
+name: Verify SentinelNet
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "requirements*.txt"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - run: node --check static/dashboard.js
+      - name: Build and smoke-test the container
+        run: |
+          docker build -t sentinelnet:ci .
+          container=$(docker run --detach --publish 127.0.0.1:7860:7860 sentinelnet:ci)
+          trap 'docker logs "$container"; docker rm --force "$container" >/dev/null' EXIT
+          curl --fail --silent --show-error --retry 12 --retry-delay 1 --retry-connrefused http://127.0.0.1:7860/health
+          curl --fail --silent --show-error -H 'Content-Type: application/json' \
+            --data '{"duration":0,"src_bytes":240,"dst_bytes":1800}' http://127.0.0.1:7860/predict
