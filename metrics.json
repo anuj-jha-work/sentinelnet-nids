@@ -1,0 +1,60 @@
+{
+  "model_version": "RF-v1.0",
+  "algorithm": "RandomForestClassifier (n_estimators=60) + StandardScaler",
+  "dataset": "KDD Cup 99 (subset='http', percent10=True)",
+  "trained_at_utc": "2026-11-30T12:19:36.122527+00:00",
+  "training_duration_sec": 26.205,
+  "features": [
+    "duration",
+    "src_bytes",
+    "dst_bytes"
+  ],
+  "dataset_summary": {
+    "total_samples": 58725,
+    "train_samples": 46980,
+    "test_samples": 11745,
+    "normal_samples": 56516,
+    "attack_samples": 2209,
+    "attack_ratio": 0.037616
+  },
+  "metrics": {
+    "accuracy": 0.999915,
+    "precision": 1.0,
+    "recall": 0.997738,
+    "f1_score": 0.998867,
+    "roc_auc": 0.999999
+  },
+  "confusion_matrix": {
+    "true_negative": 11303,
+    "false_positive": 0,
+    "false_negative": 1,
+    "true_positive": 441
+  },
+  "benchmark_latency_ms": 39.109,
+  "feature_stats": {
+    "duration": {
+      "min": -2.3026,
+      "max": 7.2725,
+      "mean": -2.2638,
+      "normal_median": -2.3026,
+      "attack_median": -2.3026,
+      "p99": -2.3026
+    },
+    "src_bytes": {
+      "min": -2.3026,
+      "max": 10.9067,
+      "mean": 5.7357,
+      "normal_median": 5.5138,
+      "attack_median": 10.9067,
+      "p99": 10.9067
+    },
+    "dst_bytes": {
+      "min": -2.3026,
+      "max": 15.1807,
+      "mean": 7.5388,
+      "normal_median": 7.4095,
+      "attack_median": 9.0257,
+      "p99": 10.5353
+    }
+  }
+}
