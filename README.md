@@ -12,6 +12,8 @@ pinned: false
 
 An HTTP traffic review workbench that turns aggregate connection records into a searchable queue of model verdicts and makes the underlying benchmark easy to inspect.
 
+[Open the live SentinelNet demo](https://sentinelnet-nids-xqfr.onrender.com/)
+
 A binary verdict leaves an analyst with two questions: which connections deserve review, and how much confidence should they place in the benchmark? SentinelNet puts the score, cutoff, and three submitted features next to every verdict. A public sandbox opens with 12 synthetic records scored by the same API used for manual inspection.
 
 ![SentinelNet traffic review with a flagged synthetic connection selected](docs/traffic-review.png)
@@ -71,7 +73,5 @@ docker run --rm -p 7860:7860 sentinelnet
 ```
 
 Use the Docker Blueprint in `render.yaml` on Render or the Docker configuration in this README on Hugging Face Spaces. GitHub Actions runs the API suite, checks JavaScript syntax, and builds and smoke-tests the image.
-
-The redesigned workbench has no published demo URL yet.
 
 Built by Anuj Jha. [GitHub profile](https://github.com/anuj-jha-work)
