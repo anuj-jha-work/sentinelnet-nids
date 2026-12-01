@@ -23,10 +23,13 @@ jobs:
       - run: python -m pytest -q
       - run: node --check static/dashboard.js
       - name: Build and smoke-test the container
+        shell: bash
         run: |
           docker build -t sentinelnet:ci .
           container=$(docker run --detach --publish 127.0.0.1:7860:7860 sentinelnet:ci)
           trap 'docker logs "$container"; docker rm --force "$container" >/dev/null' EXIT
-          curl --fail --silent --show-error --retry 12 --retry-delay 1 --retry-connrefused http://127.0.0.1:7860/health
+          curl --fail --silent --show-error --max-time 4 --retry 20 --retry-delay 1 --retry-all-errors \
+            http://127.0.0.1:7860/health
           curl --fail --silent --show-error -H 'Content-Type: application/json' \
-            --data '{"duration":0,"src_bytes":240,"dst_bytes":1800}' http://127.0.0.1:7860/predict
+            --data '{"duration":0,"src_bytes":240,"dst_bytes":1800}' http://127.0.0.1:7860/predict \
+            | python -c 'import json, sys; assert json.load(sys.stdin)["prediction"] == 0'
