@@ -108,6 +108,7 @@ async def test_dashboard_assets_and_openapi(client):
     response = await client.get("/")
     assert response.status_code == 200
     assert "SentinelNet" in response.text
+    assert "Built by Anuj Jha" in response.text
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
     for url in ("/static/dashboard.css", "/static/dashboard.js", "/static/favicon.svg", "/docs"):
         assert (await client.get(url)).status_code == 200

@@ -73,3 +73,5 @@ docker run --rm -p 7860:7860 sentinelnet
 Use the Docker Blueprint in `render.yaml` on Render or the Docker configuration in this README on Hugging Face Spaces. GitHub Actions runs the API suite, checks JavaScript syntax, and builds and smoke-tests the image.
 
 The redesigned workbench has no published demo URL yet.
+
+Built by Anuj Jha. [GitHub profile](https://github.com/anuj-jha-work)

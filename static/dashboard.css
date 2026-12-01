@@ -138,6 +138,9 @@ meter::-webkit-meter-suboptimum-value, meter::-webkit-meter-even-less-good-value
 .evidence-note { background: #edf2e9; color: #4b5e50; border-radius: 5px; margin-top: 10px; padding: 8px 10px; font-size: 11px; }
 .workspace-note { margin-top: 16px; color: var(--muted); font-size: 12px; }
 .workspace-note a, .limitations a { color: #2e6034; font-weight: 650; }
+.creator-credit { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 18px; padding-top: 11px; border-top: 1px solid var(--line); color: var(--muted); font: 11px var(--mono); }
+.creator-credit a { font-weight: 650; }
+.creator-credit a:hover { color: var(--ink); }
 .model-hero { min-height: 192px; }
 .model-status { margin-top: 16px; color: var(--muted); }
 .benchmark-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin: 15px 0; }
