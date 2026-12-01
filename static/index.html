@@ -1,1392 +1,173 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SentinelNet AI — Real-Time Network Intrusion Detection</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <style>
-    :root {
-      --bg-base: #060b14;
-      --bg-surface: #0c1424;
-      --bg-elevated: #111c32;
-      --bg-input: #08101e;
-      --border-subtle: rgba(56, 189, 248, 0.14);
-      --border-strong: rgba(56, 189, 248, 0.34);
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-cyan: #38bdf8;
-      --accent-indigo: #818cf8;
-      --status-safe: #10b981;
-      --status-safe-bg: rgba(16, 185, 129, 0.12);
-      --status-warn: #f59e0b;
-      --status-warn-bg: rgba(245, 158, 11, 0.12);
-      --status-danger: #f43f5e;
-      --status-danger-bg: rgba(244, 63, 94, 0.14);
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-      --radius-lg: 14px;
-      --radius-md: 10px;
-      --shadow-card: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: var(--font-sans);
-      background:
-        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.08), transparent 36%),
-        radial-gradient(circle at 88% 8%, rgba(129, 140, 248, 0.08), transparent 32%),
-        var(--bg-base);
-      color: var(--text-primary);
-      min-height: 100vh;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .container {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 20px 24px 40px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    /* Header Bar */
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 16px 22px;
-      background: rgba(12, 20, 36, 0.88);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-card);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .brand-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.2));
-      border: 1px solid var(--border-strong);
-      display: grid;
-      place-items: center;
-      color: var(--accent-cyan);
-      flex-shrink: 0;
-    }
-
-    .brand h1 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
-    }
-
-    .brand-sub {
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-    }
-
-    .topbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 13px;
-      border-radius: 999px;
-      background: var(--status-safe-bg);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #34d399;
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-    }
-
-    .status-badge.offline {
-      background: var(--status-danger-bg);
-      border-color: rgba(244, 63, 94, 0.35);
-      color: #fb7185;
-    }
-
-    .pulse-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-      box-shadow: 0 0 0 0 currentColor;
-      animation: pulse 2s infinite;
-    }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6); }
-      70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
-    }
-
-    .nav-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 14px;
-      border-radius: var(--radius-md);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      text-decoration: none;
-      font-size: 0.83rem;
-      font-weight: 500;
-      transition: border-color 0.2s, transform 0.15s, background 0.2s;
-    }
-
-    .nav-link:hover {
-      border-color: var(--border-strong);
-      background: #16233d;
-      transform: translateY(-1px);
-    }
-
-    /* KPI Row */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .kpi-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 18px 20px;
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .kpi-card::after {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 2px;
-      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-indigo));
-      opacity: 0.55;
-    }
-
-    .kpi-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      color: var(--text-secondary);
-      font-size: 0.8rem;
-      font-weight: 500;
-    }
-
-    .kpi-value {
-      font-family: var(--font-mono);
-      font-size: 1.8rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
-    }
-
-    .kpi-sub {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-    }
-
-    /* Main Workspace Grid */
-    .workspace-grid {
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 20px;
-      align-items: stretch;
-    }
-
-    .panel {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 20px 22px;
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-      padding-bottom: 12px;
-    }
-
-    .panel-title {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 0.98rem;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .panel-title svg {
-      color: var(--accent-cyan);
-    }
-
-    .panel-tag {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-secondary);
-      background: var(--bg-elevated);
-      padding: 4px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--border-subtle);
-    }
-
-    /* Packet Analyzer Controls */
-    .control-list {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .control-item {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 12px 14px;
-      background: var(--bg-input);
-      border: 1px solid rgba(148, 163, 184, 0.1);
-      border-radius: var(--radius-md);
-    }
-
-    .control-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .control-label {
-      font-size: 0.85rem;
-      font-weight: 500;
-      color: var(--text-primary);
-    }
-
-    .control-hint {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    .control-inputs {
-      display: grid;
-      grid-template-columns: 1fr 124px;
-      align-items: center;
-      gap: 14px;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent-cyan);
-      cursor: pointer;
-      height: 6px;
-    }
-
-    input[type="number"],
-    input[type="text"] {
-      width: 100%;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      padding: 7px 10px;
-      color: var(--text-primary);
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    input[type="number"]:focus,
-    input[type="text"]:focus {
-      border-color: var(--accent-cyan);
-    }
-
-    .presets-section {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .presets-label {
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-secondary);
-    }
-
-    .preset-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 14px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      font-size: 0.83rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .btn:hover {
-      border-color: var(--border-strong);
-      background: #172642;
-      transform: translateY(-1px);
-    }
-
-    .btn:active {
-      transform: translateY(0);
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #0284c7, #4f46e5);
-      border-color: rgba(56, 189, 248, 0.5);
-      color: #ffffff;
-      padding: 12px 18px;
-      font-size: 0.9rem;
-    }
-
-    .btn-primary:hover {
-      background: linear-gradient(135deg, #0ea5e9, #6366f1);
-    }
-
-    .btn-safe {
-      border-color: rgba(16, 185, 129, 0.35);
-      color: #34d399;
-    }
-
-    .btn-danger {
-      border-color: rgba(244, 63, 94, 0.35);
-      color: #fb7185;
-    }
-
-    .btn-warn {
-      border-color: rgba(245, 158, 11, 0.35);
-      color: #fbbf24;
-    }
-
-    .btn-stream.active {
-      background: rgba(16, 185, 129, 0.18);
-      border-color: rgba(16, 185, 129, 0.65);
-      color: #34d399;
-      box-shadow: 0 0 18px rgba(16, 185, 129, 0.2);
-    }
-
-    .analyzer-footer {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-    }
-
-    .ip-box {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1;
-      min-width: 180px;
-    }
-
-    .ip-box span {
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-      white-space: nowrap;
-    }
-
-    /* Live Verdict Panel */
-    .verdict-box {
-      border-radius: var(--radius-md);
-      padding: 18px;
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-input);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      transition: border-color 0.25s, background 0.25s;
-    }
-
-    .verdict-box.safe {
-      border-color: rgba(16, 185, 129, 0.45);
-      background: linear-gradient(145deg, rgba(16, 185, 129, 0.09), rgba(8, 16, 30, 0.96));
-    }
-
-    .verdict-box.attack {
-      border-color: rgba(244, 63, 94, 0.55);
-      background: linear-gradient(145deg, rgba(244, 63, 94, 0.12), rgba(8, 16, 30, 0.96));
-    }
-
-    .verdict-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .verdict-label {
-      font-family: var(--font-mono);
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-    }
-
-    .verdict-box.safe .verdict-label { color: #34d399; }
-    .verdict-box.attack .verdict-label { color: #fb7185; }
-
-    .severity-pill {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .severity-LOW { color: #34d399; border-color: rgba(16, 185, 129, 0.4); background: var(--status-safe-bg); }
-    .severity-MEDIUM { color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); background: var(--status-warn-bg); }
-    .severity-HIGH,
-    .severity-CRITICAL { color: #fb7185; border-color: rgba(244, 63, 94, 0.45); background: var(--status-danger-bg); }
-
-    .prob-bar-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .prob-bar-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-      font-family: var(--font-mono);
-    }
-
-    .prob-track {
-      height: 10px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.14);
-      overflow: hidden;
-    }
-
-    .prob-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: var(--status-safe);
-      transition: width 0.35s ease, background 0.35s ease;
-    }
-
-    .verdict-reason {
-      font-size: 0.84rem;
-      color: var(--text-secondary);
-      line-height: 1.45;
-    }
-
-    .verdict-meta-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .mini-stat {
-      background: var(--bg-elevated);
-      border: 1px solid rgba(148, 163, 184, 0.1);
-      border-radius: 8px;
-      padding: 9px 11px;
-    }
-
-    .mini-stat-label {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .mini-stat-val {
-      font-family: var(--font-mono);
-      font-size: 0.92rem;
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-top: 2px;
-    }
-
-    /* Confusion Matrix Mini Grid */
-    .cm-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .cm-cell {
-      padding: 11px 13px;
-      border-radius: 9px;
-      background: var(--bg-input);
-      border: 1px solid rgba(148, 163, 184, 0.12);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .cm-name {
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-    }
-
-    .cm-val {
-      font-family: var(--font-mono);
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .cm-cell.good { border-color: rgba(16, 185, 129, 0.3); }
-    .cm-cell.good .cm-val { color: #34d399; }
-
-    /* Charts Row */
-    .charts-grid {
-      display: grid;
-      grid-template-columns: 1.4fr 0.6fr;
-      gap: 20px;
-    }
-
-    .chart-box {
-      position: relative;
-      height: 250px;
-      width: 100%;
-    }
-
-    /* Audit Log Table */
-    .table-wrap {
-      overflow-x: auto;
-      max-height: 320px;
-      overflow-y: auto;
-      border-radius: var(--radius-md);
-      border: 1px solid rgba(148, 163, 184, 0.12);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.82rem;
-      text-align: left;
-    }
-
-    thead th {
-      position: sticky;
-      top: 0;
-      background: var(--bg-elevated);
-      color: var(--text-secondary);
-      font-weight: 600;
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 11px 13px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-      z-index: 1;
-    }
-
-    tbody td {
-      padding: 10px 13px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
-      color: var(--text-primary);
-      vertical-align: middle;
-    }
-
-    tbody tr:hover {
-      background: rgba(56, 189, 248, 0.05);
-    }
-
-    .mono {
-      font-family: var(--font-mono);
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-
-    .badge-safe {
-      background: var(--status-safe-bg);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-
-    .badge-attack {
-      background: var(--status-danger-bg);
-      color: #fb7185;
-      border: 1px solid rgba(244, 63, 94, 0.4);
-    }
-
-    .empty-row td {
-      text-align: center;
-      color: var(--text-muted);
-      padding: 26px;
-    }
-
-    @media (max-width: 1080px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .workspace-grid,
-      .charts-grid { grid-template-columns: 1fr; }
-    }
-
-    @media (max-width: 600px) {
-      .container { padding: 14px; }
-      .kpi-grid { grid-template-columns: 1fr; }
-      .preset-grid { grid-template-columns: 1fr; }
-      .control-inputs { grid-template-columns: 1fr; }
-      .verdict-meta-grid { grid-template-columns: 1fr; }
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142822">
+  <meta name="author" content="Anuj Jha">
+  <meta name="description" content="Review HTTP connection telemetry with a reproducible intrusion detection benchmark.">
+  <title>SentinelNet · Traffic review</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/dashboard.css">
+  <script type="module" src="/static/dashboard.js"></script>
 </head>
 <body>
-  <div class="container">
-    <!-- Header Bar -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="m9 12 2 2 4-4"/>
-          </svg>
-        </div>
-        <div>
-          <h1>SentinelNet AI — Real-Time Network Intrusion Detection</h1>
-          <div class="brand-sub">KDD Cup 99 HTTP Telemetry • StandardScaler + RandomForest Pipeline</div>
-        </div>
+  <a class="skip-link" href="#main">Skip to workspace</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="SentinelNet home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>SentinelNet<small>NETWORK ANALYSIS</small></span>
+      </a>
+      <nav aria-label="Workspace">
+        <p class="rail-label">WORKSPACE</p>
+        <a class="nav-link" href="#review" data-page="review" aria-current="page"><span aria-hidden="true" class="nav-icon grid-icon"></span>Traffic review</a>
+        <a class="nav-link" href="#model" data-page="model"><span aria-hidden="true" class="nav-icon model-icon"></span>Model evaluation</a>
+      </nav>
+      <nav class="resources" aria-label="Resources">
+        <p class="rail-label">RESOURCES</p>
+        <a class="nav-link" href="/docs"><span aria-hidden="true" class="nav-icon code-icon">&lt;/&gt;</span>API reference <span aria-hidden="true" class="external">↗</span></a>
+        <a class="nav-link" href="https://github.com/anuj-jha-work/sentinelnet-nids"><span aria-hidden="true" class="nav-icon code-icon">⌘</span>Repository <span aria-hidden="true" class="external">↗</span></a>
+      </nav>
+      <div class="rail-footer">
+        <span class="rail-dot" aria-hidden="true"></span>
+        <div><strong>Public sandbox</strong><span>Review stays in this tab</span></div>
       </div>
-
-      <div class="topbar-actions">
-        <span id="modelStatusBadge" class="status-badge">
-          <span class="pulse-dot"></span>
-          <span id="modelStatusText">MODEL ONLINE • RF-v1.0</span>
-        </span>
-        <a href="/docs" target="_blank" rel="noopener" class="nav-link">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-            <polyline points="14 2 14 8 20 8"/>
-            <line x1="16" y1="13" x2="8" y2="13"/>
-            <line x1="16" y1="17" x2="8" y2="17"/>
-          </svg>
-          Swagger API (/docs)
-        </a>
-        <a id="githubLink" href="https://github.com/anuj-jha-work/sentinelnet-nids" target="_blank" rel="noopener" class="nav-link">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>
-            <path d="M9 18c-4.51 2-5-2-7-2"/>
-          </svg>
-          GitHub Repo
-        </a>
+    </aside>
+    <main id="main" tabindex="-1">
+      <header class="topbar">
+        <span>Workspace <span class="trail" aria-hidden="true">/</span> <strong id="breadcrumb">Traffic review</strong></span>
+        <span id="connection" class="connection" role="status"><i aria-hidden="true"></i>Checking model</span>
+      </header>
+      <div class="content">
+        <section id="review-page" aria-labelledby="review-title">
+          <div class="hero">
+            <div class="hero-copy">
+              <p class="eyebrow"><span aria-hidden="true"></span> HTTP CONNECTION TELEMETRY</p>
+              <h1 id="review-title">Traffic review</h1>
+              <p>Triage flagged connections and inspect the three inputs behind each model score.</p>
+              <div class="hero-actions">
+                <button class="button primary" id="run-demo" type="button"><span aria-hidden="true">▷</span><span id="demo-label">Replay demo</span></button>
+                <button class="button secondary" id="open-manual" type="button"><span aria-hidden="true">+</span> Inspect a record</button>
+              </div>
+            </div>
+            <div class="hero-visual" aria-hidden="true">
+              <div class="radar">
+                <span class="radar-cross"></span>
+                <span class="radar-orbit"></span><span class="radar-orbit middle"></span><span class="radar-orbit inner"></span>
+                <span class="radar-point point-one"></span><span class="radar-point point-two"></span><span class="radar-point point-three"></span>
+                <span class="radar-core"></span>
+              </div>
+            </div>
+          </div>
+          <div class="summary" aria-label="Session summary">
+            <div class="stat"><span>Records reviewed</span><strong id="total-count">—</strong><small id="source-count">Synthetic replay</small></div>
+            <div class="stat"><span>Flagged for review</span><strong id="flagged-count">—</strong><small>Model score ≥ 0.50</small></div>
+            <div class="stat"><span>Median model time</span><strong id="latency">—</strong><small>Per record · excludes network time</small></div>
+          </div>
+          <div class="review-grid">
+            <section class="panel queue" aria-labelledby="queue-title">
+              <div class="panel-head">
+                <div><h2 id="queue-title">Connection queue</h2><p id="record-count" aria-live="polite">Waiting for records</p></div>
+                <button class="button outline" id="export" type="button" disabled><span aria-hidden="true">↓</span> Export JSON</button>
+              </div>
+              <div class="toolbar">
+                <div class="filters" role="group" aria-label="Filter by verdict">
+                  <button class="filter" type="button" data-filter="all" aria-pressed="true">All</button>
+                  <button class="filter" type="button" data-filter="flagged" aria-pressed="false">Flagged</button>
+                  <button class="filter" type="button" data-filter="clear" aria-pressed="false">Clear</button>
+                </div>
+                <label class="search"><span class="search-icon" aria-hidden="true"></span><span class="visually-hidden">Search records</span><input id="search" type="search" placeholder="Find a connection"></label>
+              </div>
+              <div class="table-wrap" role="region" aria-label="Connection results" tabindex="0">
+                <table>
+                  <thead><tr><th scope="col">Connection</th><th scope="col">Verdict</th><th scope="col">Score</th></tr></thead>
+                  <tbody id="records"></tbody>
+                </table>
+              </div>
+              <p class="empty" id="queue-empty">Loading synthetic records…</p>
+            </section>
+            <section class="panel detail" aria-labelledby="detail-title">
+              <div class="panel-head">
+                <div><h2 id="detail-title" tabindex="-1">Record details</h2><p id="detail-source">Select a connection</p></div>
+                <span class="inspect-icon" aria-hidden="true">◎</span>
+              </div>
+              <p class="empty" id="detail-empty">Select a connection to see its inputs and score.</p>
+              <div class="detail-body" id="detail-body" hidden>
+                <div class="detail-name"><h3 id="detail-name"></h3><span id="detail-verdict" class="verdict"></span></div>
+                <div class="score-title"><span>Intrusion score</span><strong id="detail-score"></strong></div>
+                <meter id="detail-meter" min="0" max="1" low="0" high="0.5" optimum="0" value="0" aria-label="Intrusion score"></meter>
+                <div class="score-scale"><span>0</span><span>0.50 threshold</span><span>1.00</span></div>
+                <dl class="features">
+                  <div><dt>Duration</dt><dd id="feature-duration"></dd></div>
+                  <div><dt>Bytes sent</dt><dd id="feature-src"></dd></div>
+                  <div><dt>Bytes returned</dt><dd id="feature-dst"></dd></div>
+                </dl>
+                <p class="evidence-note" id="detail-note"></p>
+              </div>
+            </section>
+          </div>
+          <p class="workspace-note">Synthetic replay and manual inputs are scored by the same model. Records reset when you reload this tab. <a href="#model">See benchmark limitations ↗</a></p>
+        </section>
+        <section id="model-page" aria-labelledby="model-title" hidden>
+          <div class="hero model-hero">
+            <div class="hero-copy">
+              <p class="eyebrow"><span aria-hidden="true"></span> OFFLINE BENCHMARK</p>
+              <h1 id="model-title">Model evaluation</h1>
+              <p>Compare a conventional row split with a grouped benchmark that keeps identical inputs together.</p>
+            </div>
+          </div>
+          <p id="model-status" class="model-status" role="status">Loading benchmark results…</p>
+          <div id="model-results" hidden>
+            <div class="benchmark-grid">
+              <section class="panel benchmark" aria-labelledby="row-benchmark">
+                <div class="benchmark-label">SERVED MODEL</div>
+                <h2 id="row-benchmark">Stratified row holdout</h2>
+                <p id="row-description"></p>
+                <dl id="row-stats" class="benchmark-stats"></dl>
+              </section>
+              <section class="panel benchmark grouped" aria-labelledby="grouped-benchmark">
+                <div class="benchmark-label">GENERALIZATION CHECK</div>
+                <h2 id="grouped-benchmark">Grouped cross-validation</h2>
+                <p id="group-description"></p>
+                <dl id="group-stats" class="benchmark-stats"></dl>
+              </section>
+            </div>
+            <div class="review-grid model-grid">
+              <section class="panel queue" aria-labelledby="matrix-title">
+                <div class="panel-head"><div><h2 id="matrix-title">Confusion matrix</h2><p id="matrix-description">Grouped out-of-fold predictions</p></div></div>
+                <table class="matrix">
+                  <thead><tr><th scope="col">Actual class</th><th scope="col">Predicted clear</th><th scope="col">Predicted flagged</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Clear</th><td id="true-negative"></td><td id="false-positive"></td></tr>
+                    <tr><th scope="row">Intrusion</th><td id="false-negative"></td><td id="true-positive"></td></tr>
+                  </tbody>
+                </table>
+              </section>
+              <section class="panel detail limitations" aria-labelledby="limits-title">
+                <h2 id="limits-title">How to read this benchmark</h2>
+                <p id="fold-note"></p>
+                <p>Class imbalance can make a high overall accuracy misleading. This benchmark uses three aggregate features from the historical KDD Cup 99 HTTP subset. Performance on modern production traffic is unknown.</p>
+                <a href="/metrics">View benchmark JSON ↗</a>
+              </section>
+            </div>
+          </div>
+        </section>
+        <div id="feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+        <footer class="creator-credit"><a href="https://github.com/anuj-jha-work">Built by Anuj Jha</a><span>Inspect the signal.</span></footer>
       </div>
-    </header>
-
-    <!-- Top KPI Metric Cards -->
-    <section class="kpi-grid" aria-label="Model and Telemetry KPIs">
-      <article class="kpi-card">
-        <div class="kpi-header">
-          <span>Model F1-Score</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        </div>
-        <div id="kpiF1" class="kpi-value">--%</div>
-        <div id="kpiAccuracySub" class="kpi-sub">Accuracy: -- • ROC-AUC: --</div>
-      </article>
-
-      <article class="kpi-card">
-        <div class="kpi-header">
-          <span>Recall / Attack Catch Rate</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-        </div>
-        <div id="kpiRecall" class="kpi-value">--%</div>
-        <div id="kpiPrecisionSub" class="kpi-sub">Precision: --</div>
-      </article>
-
-      <article class="kpi-card">
-        <div class="kpi-header">
-          <span>Average Inference Latency</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        </div>
-        <div id="kpiLatency" class="kpi-value">&lt; 5 ms</div>
-        <div class="kpi-sub">Real-time single-packet RF inference</div>
-      </article>
-
-      <article class="kpi-card">
-        <div class="kpi-header">
-          <span>Total Scanned Packets</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-        </div>
-        <div id="kpiPackets" class="kpi-value">0</div>
-        <div id="kpiAttacksSub" class="kpi-sub">0 intrusions blocked • 0 normal</div>
-      </article>
-    </section>
-
-    <!-- Main Interactive Workspace -->
-    <section class="workspace-grid">
-      <!-- Live Packet Analyzer -->
-      <div class="panel">
-        <div class="panel-header">
-          <div class="panel-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/>
-            </svg>
-            Interactive Live Packet Analyzer
-          </div>
-          <span class="panel-tag">POST /predict</span>
-        </div>
-
-        <div class="control-list">
-          <div class="control-item">
-            <div class="control-top">
-              <label for="durationNum" class="control-label">Connection Duration (sec)</label>
-              <span class="control-hint">feature: duration</span>
-            </div>
-            <div class="control-inputs">
-              <input id="durationRange" type="range" min="0" max="120" step="0.5" value="0" />
-              <input id="durationNum" type="number" min="0" max="100000" step="0.5" value="0" />
-            </div>
-          </div>
-
-          <div class="control-item">
-            <div class="control-top">
-              <label for="srcBytesNum" class="control-label">Source Bytes (src_bytes)</label>
-              <span class="control-hint">feature: src_bytes</span>
-            </div>
-            <div class="control-inputs">
-              <input id="srcBytesRange" type="range" min="0" max="120000" step="100" value="240" />
-              <input id="srcBytesNum" type="number" min="0" max="1000000000" step="10" value="240" />
-            </div>
-          </div>
-
-          <div class="control-item">
-            <div class="control-top">
-              <label for="dstBytesNum" class="control-label">Destination Bytes (dst_bytes)</label>
-              <span class="control-hint">feature: dst_bytes</span>
-            </div>
-            <div class="control-inputs">
-              <input id="dstBytesRange" type="range" min="0" max="120000" step="100" value="1800" />
-              <input id="dstBytesNum" type="number" min="0" max="1000000000" step="10" value="1800" />
-            </div>
-          </div>
-        </div>
-
-        <div class="analyzer-footer">
-          <div class="ip-box">
-            <span>Source IP:</span>
-            <input id="sourceIpInput" type="text" value="10.24.8.14" maxlength="64" />
-          </div>
-          <button id="analyzeBtn" class="btn btn-primary" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-            Analyze Packet Telemetry
-          </button>
-        </div>
-
-        <div class="presets-section">
-          <div class="presets-label">One-Click Realistic Traffic Presets</div>
-          <div class="preset-grid">
-            <button type="button" class="btn btn-safe" onclick="applyPreset('Normal Web Browsing', 0, 240, 1800, '10.24.8.14')">
-              Normal Web Browsing
-            </button>
-            <button type="button" class="btn btn-danger" onclick="applyPreset('DDoS / SYN Flood Burst', 0, 54540, 8314, '185.220.101.47')">
-              DDoS / SYN Flood Burst
-            </button>
-            <button type="button" class="btn btn-warn" onclick="applyPreset('Data Exfiltration Anomaly', 12, 95000, 120, '45.142.212.88')">
-              Data Exfiltration Anomaly
-            </button>
-            <button id="streamBtn" type="button" class="btn btn-stream" onclick="toggleLiveStream()">
-              <span id="streamBtnText">Simulate Live Traffic Stream</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Threat Verdict + Model Evaluation Panel -->
-      <div class="panel">
-        <div class="panel-header">
-          <div class="panel-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-            Threat Verdict &amp; Diagnostics
-          </div>
-          <span id="verdictProfileTag" class="panel-tag">Awaiting Probe</span>
-        </div>
-
-        <div id="verdictBox" class="verdict-box safe">
-          <div class="verdict-top">
-            <div id="verdictLabel" class="verdict-label">READY FOR INSPECTION</div>
-            <span id="severityPill" class="severity-pill severity-LOW">STANDBY</span>
-          </div>
-
-          <div class="prob-bar-wrap">
-            <div class="prob-bar-meta">
-              <span>Attack Probability</span>
-              <span id="attackProbText">0.0%</span>
-            </div>
-            <div class="prob-track">
-              <div id="attackProbFill" class="prob-fill"></div>
-            </div>
-          </div>
-
-          <div id="verdictReason" class="verdict-reason">
-            Adjust connection parameters or click a traffic preset to run real-time intrusion inference.
-          </div>
-
-          <div class="verdict-meta-grid">
-            <div class="mini-stat">
-              <div class="mini-stat-label">Confidence</div>
-              <div id="verdictConfidence" class="mini-stat-val">--</div>
-            </div>
-            <div class="mini-stat">
-              <div class="mini-stat-label">Latency</div>
-              <div id="verdictLatency" class="mini-stat-val">--</div>
-            </div>
-            <div class="mini-stat">
-              <div class="mini-stat-label">Class ID</div>
-              <div id="verdictClass" class="mini-stat-val">--</div>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div class="presets-label" style="margin-bottom: 10px;">Held-Out Test Confusion Matrix (80/20 Stratified Split)</div>
-          <div class="cm-grid">
-            <div class="cm-cell good">
-              <span class="cm-name">True Negative (Normal)</span>
-              <span id="cmTN" class="cm-val">--</span>
-            </div>
-            <div class="cm-cell">
-              <span class="cm-name">False Positive (Alert)</span>
-              <span id="cmFP" class="cm-val">--</span>
-            </div>
-            <div class="cm-cell">
-              <span class="cm-name">False Negative (Miss)</span>
-              <span id="cmFN" class="cm-val">--</span>
-            </div>
-            <div class="cm-cell good">
-              <span class="cm-name">True Positive (Attack)</span>
-              <span id="cmTP" class="cm-val">--</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Visual Analytics Charts -->
-    <section class="charts-grid">
-      <div class="panel">
-        <div class="panel-header">
-          <div class="panel-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-            </svg>
-            Real-Time Attack Probability Stream
-          </div>
-          <span class="panel-tag">Last 20 Packets</span>
-        </div>
-        <div class="chart-box">
-          <canvas id="timelineChart"></canvas>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-header">
-          <div class="panel-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
-            </svg>
-            Traffic Classification Split
-          </div>
-          <span class="panel-tag">Live Session</span>
-        </div>
-        <div class="chart-box">
-          <canvas id="distributionChart"></canvas>
-        </div>
-      </div>
-    </section>
-
-    <!-- Live SOC Incident Audit Log -->
-    <section class="panel">
-      <div class="panel-header">
-        <div class="panel-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/>
-          </svg>
-          Live SOC Packet Inspection Audit Log
-        </div>
-        <span id="logCountTag" class="panel-tag">0 Events</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Time (Local)</th>
-              <th>Source IP</th>
-              <th>Profile</th>
-              <th>Duration</th>
-              <th>Src / Dst Bytes</th>
-              <th>Verdict</th>
-              <th>Attack Prob</th>
-              <th>Latency</th>
-              <th>Telemetry Assessment</th>
-            </tr>
-          </thead>
-          <tbody id="auditTableBody">
-            <tr class="empty-row">
-              <td colspan="9">No packets inspected yet. Click a preset or start the live traffic stream.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    </main>
   </div>
 
-  <script>
-    const elements = {
-      durationRange: document.getElementById("durationRange"),
-      durationNum: document.getElementById("durationNum"),
-      srcBytesRange: document.getElementById("srcBytesRange"),
-      srcBytesNum: document.getElementById("srcBytesNum"),
-      dstBytesRange: document.getElementById("dstBytesRange"),
-      dstBytesNum: document.getElementById("dstBytesNum"),
-      sourceIpInput: document.getElementById("sourceIpInput"),
-      analyzeBtn: document.getElementById("analyzeBtn"),
-      streamBtn: document.getElementById("streamBtn"),
-      streamBtnText: document.getElementById("streamBtnText"),
-      modelStatusBadge: document.getElementById("modelStatusBadge"),
-      modelStatusText: document.getElementById("modelStatusText"),
-      githubLink: document.getElementById("githubLink"),
-      kpiF1: document.getElementById("kpiF1"),
-      kpiAccuracySub: document.getElementById("kpiAccuracySub"),
-      kpiRecall: document.getElementById("kpiRecall"),
-      kpiPrecisionSub: document.getElementById("kpiPrecisionSub"),
-      kpiLatency: document.getElementById("kpiLatency"),
-      kpiPackets: document.getElementById("kpiPackets"),
-      kpiAttacksSub: document.getElementById("kpiAttacksSub"),
-      cmTN: document.getElementById("cmTN"),
-      cmFP: document.getElementById("cmFP"),
-      cmFN: document.getElementById("cmFN"),
-      cmTP: document.getElementById("cmTP"),
-      verdictBox: document.getElementById("verdictBox"),
-      verdictProfileTag: document.getElementById("verdictProfileTag"),
-      verdictLabel: document.getElementById("verdictLabel"),
-      severityPill: document.getElementById("severityPill"),
-      attackProbText: document.getElementById("attackProbText"),
-      attackProbFill: document.getElementById("attackProbFill"),
-      verdictReason: document.getElementById("verdictReason"),
-      verdictConfidence: document.getElementById("verdictConfidence"),
-      verdictLatency: document.getElementById("verdictLatency"),
-      verdictClass: document.getElementById("verdictClass"),
-      auditTableBody: document.getElementById("auditTableBody"),
-      logCountTag: document.getElementById("logCountTag"),
-    };
-
-    let streamTimer = null;
-    let streamStep = 0;
-    const timelineHistory = [];
-    const auditEvents = [];
-
-    const streamScenarios = [
-      { profile: "Normal Web Browsing", duration: 0, src_bytes: 235, dst_bytes: 1920, source_ip: "10.24.8.14" },
-      { profile: "Normal API GET", duration: 0, src_bytes: 310, dst_bytes: 4200, source_ip: "10.24.11.9" },
-      { profile: "DDoS / SYN Flood Burst", duration: 0, src_bytes: 54540, dst_bytes: 8314, source_ip: "185.220.101.47" },
-      { profile: "Normal Static Asset", duration: 0, src_bytes: 181, dst_bytes: 5450, source_ip: "10.24.4.72" },
-      { profile: "Data Exfiltration Anomaly", duration: 12, src_bytes: 95000, dst_bytes: 120, source_ip: "45.142.212.88" },
-      { profile: "Normal Web Session", duration: 0, src_bytes: 268, dst_bytes: 1340, source_ip: "10.24.19.3" },
-      { profile: "HTTP Flood Spike", duration: 0, src_bytes: 54540, dst_bytes: 7900, source_ip: "91.132.147.205" },
-    ];
-
-    function syncPair(rangeEl, numEl) {
-      rangeEl.addEventListener("input", () => {
-        numEl.value = rangeEl.value;
-      });
-      numEl.addEventListener("input", () => {
-        const val = parseFloat(numEl.value);
-        if (!Number.isNaN(val)) {
-          rangeEl.value = Math.min(parseFloat(rangeEl.max), Math.max(parseFloat(rangeEl.min), val));
-        }
-      });
-    }
-
-    syncPair(elements.durationRange, elements.durationNum);
-    syncPair(elements.srcBytesRange, elements.srcBytesNum);
-    syncPair(elements.dstBytesRange, elements.dstBytesNum);
-
-    // Chart.js Initialization
-    const timelineChart = new Chart(document.getElementById("timelineChart"), {
-      type: "line",
-      data: {
-        labels: [],
-        datasets: [
-          {
-            label: "Attack Probability (%)",
-            data: [],
-            borderColor: "#38bdf8",
-            backgroundColor: "rgba(56, 189, 248, 0.14)",
-            borderWidth: 2.2,
-            fill: true,
-            tension: 0.3,
-            pointRadius: 4.5,
-            pointBackgroundColor: [],
-            pointBorderColor: "#060b14",
-            pointBorderWidth: 1.5,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: { duration: 250 },
-        scales: {
-          y: {
-            min: 0,
-            max: 100,
-            grid: { color: "rgba(148, 163, 184, 0.1)" },
-            ticks: {
-              color: "#94a3b8",
-              callback: (v) => `${v}%`,
-            },
-          },
-          x: {
-            grid: { display: false },
-            ticks: { color: "#94a3b8", maxRotation: 0 },
-          },
-        },
-        plugins: {
-          legend: { display: false },
-        },
-      },
-    });
-
-    const distributionChart = new Chart(document.getElementById("distributionChart"), {
-      type: "doughnut",
-      data: {
-        labels: ["Normal Traffic", "Intrusion Attacks"],
-        datasets: [
-          {
-            data: [1, 0],
-            backgroundColor: ["#10b981", "#f43f5e"],
-            borderColor: "#0c1424",
-            borderWidth: 3,
-            hoverOffset: 4,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: "68%",
-        plugins: {
-          legend: {
-            position: "bottom",
-            labels: { color: "#cbd5e1", padding: 14, usePointStyle: true },
-          },
-        },
-      },
-    });
-
-    function formatPct(val, digits = 2) {
-      return `${(val * 100).toFixed(digits)}%`;
-    }
-
-    function updateHealthUI(health) {
-      const m = health.metrics || {};
-      const cm = health.confusion_matrix || {};
-      const t = health.telemetry || {};
-
-      elements.modelStatusBadge.classList.remove("offline");
-      elements.modelStatusText.textContent = health.badge || "MODEL ONLINE • RF-v1.0";
-      if (health.github_url) {
-        elements.githubLink.href = health.github_url;
-      }
-
-      elements.kpiF1.textContent = formatPct(m.f1_score || 0);
-      elements.kpiAccuracySub.textContent = `Accuracy: ${formatPct(m.accuracy || 0)} • ROC-AUC: ${(m.roc_auc || 0).toFixed(4)}`;
-      elements.kpiRecall.textContent = formatPct(m.recall || 0);
-      elements.kpiPrecisionSub.textContent = `Precision: ${formatPct(m.precision || 0)}`;
-
-      const avgLat = Number(t.avg_inference_latency_ms || 0);
-      elements.kpiLatency.textContent = `${avgLat.toFixed(2)} ms`;
-
-      const scanned = Number(t.total_scanned_packets || 0);
-      const attacks = Number(t.total_intrusions_detected || 0);
-      const normals = Number(t.total_normal_packets || 0);
-      elements.kpiPackets.textContent = scanned.toLocaleString();
-      elements.kpiAttacksSub.textContent = `${attacks.toLocaleString()} intrusions blocked • ${normals.toLocaleString()} normal`;
-
-      elements.cmTN.textContent = Number(cm.true_negative || 0).toLocaleString();
-      elements.cmFP.textContent = Number(cm.false_positive || 0).toLocaleString();
-      elements.cmFN.textContent = Number(cm.false_negative || 0).toLocaleString();
-      elements.cmTP.textContent = Number(cm.true_positive || 0).toLocaleString();
-
-      if (scanned > 0) {
-        distributionChart.data.datasets[0].data = [normals, attacks];
-        distributionChart.update();
-      }
-    }
-
-    async function fetchHealth() {
-      try {
-        const res = await fetch("/health");
-        if (!res.ok) throw new Error("Health endpoint unavailable");
-        const health = await res.json();
-        updateHealthUI(health);
-      } catch (err) {
-        elements.modelStatusBadge.classList.add("offline");
-        elements.modelStatusText.textContent = "MODEL OFFLINE";
-      }
-    }
-
-    function updateVerdictUI(result) {
-      const attackPct = (result.attack_probability * 100).toFixed(1);
-      elements.verdictProfileTag.textContent = result.profile || "Manual Probe";
-      elements.verdictBox.classList.toggle("attack", result.is_intrusion);
-      elements.verdictBox.classList.toggle("safe", !result.is_intrusion);
-
-      elements.verdictLabel.textContent = result.is_intrusion ? "INTRUSION DETECTED" : "NORMAL TRAFFIC";
-      elements.severityPill.className = `severity-pill severity-${result.severity}`;
-      elements.severityPill.textContent = `${result.severity} RISK`;
-
-      elements.attackProbText.textContent = `${attackPct}%`;
-      elements.attackProbFill.style.width = `${attackPct}%`;
-      elements.attackProbFill.style.background = result.is_intrusion ? "#f43f5e" : "#10b981";
-
-      elements.verdictReason.textContent = result.reason;
-      elements.verdictConfidence.textContent = `${(result.confidence * 100).toFixed(1)}%`;
-      elements.verdictLatency.textContent = `${result.inference_latency_ms.toFixed(2)} ms`;
-      elements.verdictClass.textContent = result.prediction === 1 ? "1 (Attack)" : "0 (Normal)";
-    }
-
-    function pushChartPoint(result) {
-      const label = new Date(result.timestamp_utc).toLocaleTimeString([], {
-        hour12: false,
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      });
-      const pct = Number((result.attack_probability * 100).toFixed(1));
-      const color = result.is_intrusion ? "#f43f5e" : "#10b981";
-
-      timelineHistory.push({ label, pct, color });
-      if (timelineHistory.length > 20) timelineHistory.shift();
-
-      timelineChart.data.labels = timelineHistory.map((p) => p.label);
-      timelineChart.data.datasets[0].data = timelineHistory.map((p) => p.pct);
-      timelineChart.data.datasets[0].pointBackgroundColor = timelineHistory.map((p) => p.color);
-      timelineChart.update();
-    }
-
-    function renderAuditTable() {
-      elements.logCountTag.textContent = `${auditEvents.length} Recent Event${auditEvents.length === 1 ? "" : "s"}`;
-      if (auditEvents.length === 0) {
-        elements.auditTableBody.innerHTML = `<tr class="empty-row"><td colspan="9">No packets inspected yet. Click a preset or start the live traffic stream.</td></tr>`;
-        return;
-      }
-
-      elements.auditTableBody.innerHTML = auditEvents
-        .map((ev) => {
-          const ts = new Date(ev.timestamp_utc).toLocaleTimeString([], {
-            hour12: false,
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-          });
-          const badgeCls = ev.is_intrusion ? "badge-attack" : "badge-safe";
-          const verdictText = ev.is_intrusion ? "INTRUSION" : "NORMAL";
-          const prob = `${(ev.attack_probability * 100).toFixed(1)}%`;
-          return `
-            <tr>
-              <td class="mono">${ts}</td>
-              <td class="mono">${escapeHtml(ev.source_ip || "-")}</td>
-              <td>${escapeHtml(ev.profile || "Manual Probe")}</td>
-              <td class="mono">${Number(ev.features.duration).toFixed(1)}s</td>
-              <td class="mono">${Number(ev.features.src_bytes).toLocaleString()} / ${Number(ev.features.dst_bytes).toLocaleString()}</td>
-              <td><span class="badge ${badgeCls}">${verdictText}</span></td>
-              <td class="mono">${prob}</td>
-              <td class="mono">${Number(ev.inference_latency_ms).toFixed(2)} ms</td>
-              <td>${escapeHtml(ev.reason)}</td>
-            </tr>
-          `;
-        })
-        .join("");
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    async function analyzePacket(payload) {
-      const res = await fetch("/predict", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(errText || "Prediction failed");
-      }
-      const result = await res.json();
-      updateVerdictUI(result);
-      pushChartPoint(result);
-      auditEvents.unshift(result);
-      if (auditEvents.length > 30) auditEvents.pop();
-      renderAuditTable();
-      await fetchHealth();
-      return result;
-    }
-
-    function setInputs(duration, srcBytes, dstBytes, sourceIp) {
-      elements.durationNum.value = duration;
-      elements.durationRange.value = Math.min(120, Math.max(0, duration));
-      elements.srcBytesNum.value = srcBytes;
-      elements.srcBytesRange.value = Math.min(120000, Math.max(0, srcBytes));
-      elements.dstBytesNum.value = dstBytes;
-      elements.dstBytesRange.value = Math.min(120000, Math.max(0, dstBytes));
-      if (sourceIp) elements.sourceIpInput.value = sourceIp;
-    }
-
-    async function applyPreset(profile, duration, srcBytes, dstBytes, sourceIp) {
-      setInputs(duration, srcBytes, dstBytes, sourceIp);
-      await analyzePacket({
-        duration,
-        src_bytes: srcBytes,
-        dst_bytes: dstBytes,
-        source_ip: sourceIp,
-        profile,
-      });
-    }
-
-    elements.analyzeBtn.addEventListener("click", async () => {
-      const duration = Math.max(0, parseFloat(elements.durationNum.value) || 0);
-      const src_bytes = Math.max(0, parseFloat(elements.srcBytesNum.value) || 0);
-      const dst_bytes = Math.max(0, parseFloat(elements.dstBytesNum.value) || 0);
-      const source_ip = elements.sourceIpInput.value.trim() || "10.24.8.14";
-      await analyzePacket({
-        duration,
-        src_bytes,
-        dst_bytes,
-        source_ip,
-        profile: "Manual Probe",
-      });
-    });
-
-    async function runStreamTick() {
-      const base = streamScenarios[streamStep % streamScenarios.length];
-      streamStep += 1;
-      // Add slight realistic jitter around the baseline traffic profile
-      const jitter = (val, pct = 0.08) => Math.max(0, Math.round(val * (1 + (Math.random() * 2 - 1) * pct)));
-      const packet = {
-        duration: base.duration,
-        src_bytes: jitter(base.src_bytes),
-        dst_bytes: jitter(base.dst_bytes),
-        source_ip: base.source_ip,
-        profile: `${base.profile} (Stream)`,
-      };
-      setInputs(packet.duration, packet.src_bytes, packet.dst_bytes, packet.source_ip);
-      try {
-        await analyzePacket(packet);
-      } catch (err) {
-        console.error("Stream tick failed:", err);
-      }
-    }
-
-    function toggleLiveStream() {
-      if (streamTimer) {
-        clearInterval(streamTimer);
-        streamTimer = null;
-        elements.streamBtn.classList.remove("active");
-        elements.streamBtnText.textContent = "Simulate Live Traffic Stream";
-      } else {
-        elements.streamBtn.classList.add("active");
-        elements.streamBtnText.textContent = "Stop Live Traffic Stream";
-        runStreamTick();
-        streamTimer = setInterval(runStreamTick, 1500);
-      }
-    }
-
-    async function hydrateInitialState() {
-      await fetchHealth();
-      try {
-        const res = await fetch("/events");
-        if (res.ok) {
-          const data = await res.json();
-          const events = data.events || [];
-          if (events.length > 0) {
-            events.slice(0, 30).forEach((ev) => auditEvents.push(ev));
-            events.slice(0, 20).reverse().forEach((ev) => pushChartPoint(ev));
-            updateVerdictUI(events[0]);
-            renderAuditTable();
-          }
-        }
-      } catch (err) {
-        console.error("Failed to hydrate events:", err);
-      }
-    }
-
-    hydrateInitialState();
-  </script>
+  <dialog id="manual" aria-labelledby="manual-title">
+    <form id="manual-form">
+      <header><div><h2 id="manual-title">Inspect a record</h2><p>Classify one HTTP connection using seconds and bytes.</p></div><button class="icon-button" type="button" id="close-manual" aria-label="Close">×</button></header>
+      <label>Duration (seconds)<input name="duration" type="number" required min="0" max="100000" step="any" value="0" autofocus></label>
+      <label>Bytes sent<input name="src_bytes" type="number" required min="0" max="1000000000" step="1" value="240"></label>
+      <label>Bytes returned<input name="dst_bytes" type="number" required min="0" max="1000000000" step="1" value="1800"></label>
+      <p id="manual-error" class="form-error" role="alert" hidden></p>
+      <button class="button primary" id="submit-manual" type="submit">Score connection</button>
+    </form>
+  </dialog>
 </body>
 </html>

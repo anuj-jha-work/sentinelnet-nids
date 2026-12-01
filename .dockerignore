@@ -7,3 +7,7 @@ venv/
 .sklearn_data/
 tests/
 *.log
+.env
+.env.*
+.github/
+docs/

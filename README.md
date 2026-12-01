@@ -1,46 +1,77 @@
 ---
-title: SentinelNet AI — Network Intrusion Detection System
+title: SentinelNet
 emoji: 🛡️
-colorFrom: cyan
-colorTo: indigo
+colorFrom: green
+colorTo: gray
 sdk: docker
 app_port: 7860
 pinned: false
 ---
 
-# SentinelNet AI — Real-Time Network Intrusion Detection System (NIDS)
+# SentinelNet
 
-[![Live SOC Dashboard](https://img.shields.io/badge/Live%20Demo-SOC%20Dashboard-0ea5e9?style=for-the-badge&logo=render)](https://sentinelnet-nids-xqfr.onrender.com)
-[![Swagger API Docs](https://img.shields.io/badge/API%20Docs-Swagger%20UI-10b981?style=for-the-badge&logo=fastapi)](https://sentinelnet-nids-xqfr.onrender.com/docs)
+An HTTP traffic review workbench that turns aggregate connection records into a searchable queue of model verdicts and makes the underlying benchmark easy to inspect.
 
-> **Live Deployment (Render):** **[https://sentinelnet-nids-xqfr.onrender.com](https://sentinelnet-nids-xqfr.onrender.com)**  
-> **Interactive Swagger API:** **[https://sentinelnet-nids-xqfr.onrender.com/docs](https://sentinelnet-nids-xqfr.onrender.com/docs)** • **Health & Telemetry:** **[https://sentinelnet-nids-xqfr.onrender.com/health](https://sentinelnet-nids-xqfr.onrender.com/health)**
+A binary verdict leaves an analyst with two questions: which connections deserve review, and how much confidence should they place in the benchmark? SentinelNet puts the score, cutoff, and three submitted features next to every verdict. A public sandbox opens with 12 synthetic records scored by the same API used for manual inspection.
 
-Production-ready AI-powered Network Intrusion Detection System featuring an automated Scikit-Learn ML pipeline trained on real KDD Cup 99 HTTP intrusion telemetry (`99.89% F1-Score`, `99.77% Recall`, `100% Precision`, `0.999999 ROC-AUC`), a high-performance FastAPI inference service, and a real-time Security Operations Center (SOC) dashboard.
+![SentinelNet traffic review with a flagged synthetic connection selected](docs/traffic-review.png)
+
+[Mobile workbench](docs/mobile-review.png) · [Model evaluation](docs/model-evaluation.png)
+
+## Explore the workbench
+
+- **Review the replay.** Open **Traffic review**, select **Flagged**, then open a connection to inspect its duration, bytes sent, bytes returned, and score.
+- **Score a connection.** Use **Inspect a record** to send three aggregate values to FastAPI. Search and filter the tab’s queue, then export the current view as JSON.
+- **Compare evaluations.** Open **Model evaluation** for the row holdout, grouped cross-validation, and out-of-fold confusion matrix.
 
 ## Architecture
 
-- **`train.py`**: Automated ML pipeline fetching `kddcup99` (`subset="http"`, `percent10=True`), performing an 80/20 stratified split prior to `StandardScaler` + `RandomForestClassifier(n_estimators=60, random_state=42, n_jobs=-1)`, exporting `nids_model.joblib` and `metrics.json`.
-- **`app.py`**: Production FastAPI backend serving the SOC UI (`GET /`), real-time health & telemetry (`GET /health`), packet inference (`POST /predict`, `POST /predict/batch`), model metrics (`GET /metrics`), and Swagger docs (`GET /docs`).
-- **`static/index.html`**: Responsive dark-themed SOC dashboard with live KPI cards, interactive packet telemetry sliders, one-click attack presets, automated live traffic stream simulator, Chart.js analytics, and a real-time incident audit log.
-
-## Quickstart (Local)
-
-```bash
-pip install -r requirements.txt
-python train.py
-uvicorn app:app --host 0.0.0.0 --port 8000
+```mermaid
+flowchart LR
+    Browser["Browser workbench · tab-local review queue"] -->|"POST single or batch"| API["FastAPI · validation and inference"]
+    Browser -->|"GET benchmark"| API
+    API --> Model["Bundled scikit-learn Random Forest"]
+    Train["train.py · KDD Cup 99 HTTP subset"] --> Model
+    Train --> Metrics["metrics.json · evaluation and artifact checksum"]
+    API --> Metrics
 ```
 
-Open `http://localhost:8000` for the SOC Dashboard and `http://localhost:8000/docs` for the OpenAPI Swagger UI.
+**Stack.** Python 3.12, FastAPI, Pydantic, NumPy, scikit-learn, and browser-native HTML, CSS, and JavaScript.
 
-## Cloud Deployment
+- **Inference.** The service loads and checks the bundled artifact once per process. It applies the dataset’s log transform to raw features and scores up to 250 records in one vectorized call.
+- **Public access.** The demo needs no account, database, or API key. The application processes request bodies in memory and does not publish a shared record log. Prediction payloads are capped at 128 KiB, and validation errors omit submitted values. Keep submissions to synthetic or sanitized aggregate telemetry.
+- **Evaluation.** The served forest uses a stratified 80/20 row split. A five-fold grouped check keeps identical duration/byte tuples out of both training and test for each fold. The grouped benchmark scored **99.84% F1**, with **86.21% recall in the weakest fold**. One tuple accounts for 2,091 of 2,209 positive rows. These figures characterize the historical HTTP dataset. They do not establish performance on modern traffic.
 
-### Hugging Face Spaces (Docker)
-This repository includes the required Hugging Face Spaces YAML frontmatter (`sdk: docker`, `app_port: 7860`) and a production `Dockerfile` that pre-trains `nids_model.joblib` during the container build. Push to a Docker Space to go live immediately.
+## Run locally
 
-### Render
-Use the included `render.yaml` Blueprint:
-- **Build Command**: `pip install --no-cache-dir -r requirements.txt && python train.py`
-- **Start Command**: `uvicorn app:app --host 0.0.0.0 --port $PORT`
-- **Health Check Path**: `/health`
+With Python 3.12 installed, create and activate a virtual environment, then run:
+
+```sh
+python -m venv .venv
+# PowerShell: .venv\Scripts\Activate.ps1
+# macOS / Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --port 8000
+```
+
+Open **http://127.0.0.1:8000**. The API reference is at **/docs**, the OpenAPI schema at **/openapi.json**, readiness at **/health**, and offline evaluation at **/metrics**. The bundled model and evaluation data are sufficient to start. Run `python train.py` to reproduce the artifacts using the cached dataset or its upstream download. Load only trusted Joblib artifacts.
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+## Deploy
+
+The Docker image runs as an unprivileged user, serves both the UI and API, and uses the bundled model. It defaults to port 7860 and honors the host’s `PORT`. Use `.env.example` when running with an env file. No application credentials are required.
+
+```sh
+docker build -t sentinelnet .
+docker run --rm -p 7860:7860 sentinelnet
+```
+
+Use the Docker Blueprint in `render.yaml` on Render or the Docker configuration in this README on Hugging Face Spaces. GitHub Actions runs the API suite, checks JavaScript syntax, and builds and smoke-tests the image.
+
+The redesigned workbench has no published demo URL yet.
+
+Built by Anuj Jha. [GitHub profile](https://github.com/anuj-jha-work)
